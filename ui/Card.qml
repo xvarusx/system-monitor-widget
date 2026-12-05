@@ -12,16 +12,16 @@ Rectangle {
     property var gpuService
     property var topProcessesService
 
-    readonly property color panel: Qt.darker(theme.background, 1.12)
+    readonly property color panel: theme.surface
     readonly property color borderColor: theme.border
     readonly property color foreground: theme.foreground
     readonly property color muted: theme.muted
     readonly property color accent: theme.accent
 
-    color: theme.background
-    radius: theme.radius
+    color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.94)
+    radius: theme.radius + 4
     border.width: 1
-    border.color: borderColor
+    border.color: Qt.rgba(borderColor.r, borderColor.g, borderColor.b, 0.9)
     clip: true
 
     function bytes(value) {
@@ -33,40 +33,61 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
+        anchors.margins: 13
+        spacing: 9
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
+
+            Rectangle {
+                width: 28
+                height: 28
+                radius: 8
+                color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16)
+                Text {
+                    anchors.centerIn: parent
+                    text: "▥"
+                    color: root.accent
+                    font.pixelSize: 17
+                    font.bold: true
+                }
+            }
+
             ColumnLayout {
-                spacing: 2
+                spacing: 1
                 Text {
                     text: "SYSTEM MONITOR"
                     color: root.foreground
-                    font.pixelSize: 15
-                    font.weight: Font.DemiBold
+                    font.pixelSize: 12
+                    font.weight: Font.Bold
                     font.letterSpacing: 1
                 }
                 Text {
-                    text: "Live hardware overview"
+                    text: "LIVE RESOURCE OVERVIEW"
                     color: root.muted
-                    font.pixelSize: 10
+                    font.pixelSize: 8
+                    font.letterSpacing: 0.8
                 }
             }
+
             Item { Layout.fillWidth: true }
-            Rectangle {
-                radius: 10
-                color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
-                implicitWidth: statusLabel.implicitWidth + 16
-                implicitHeight: 24
+
+            Row {
+                spacing: 5
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: root.theme.success
+                }
                 Text {
-                    id: statusLabel
-                    anchors.centerIn: parent
-                    text: "● LIVE"
-                    color: root.accent
-                    font.pixelSize: 10
+                    text: "LIVE"
+                    color: root.theme.success
+                    font.pixelSize: 9
                     font.weight: Font.Bold
+                    font.letterSpacing: 0.6
                 }
             }
         }
@@ -78,17 +99,35 @@ Rectangle {
             opacity: 0.8
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: "RESOURCES"
+                color: root.muted
+                font.pixelSize: 9
+                font.weight: Font.Bold
+                font.letterSpacing: 1
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: "SYSTEM"
+                color: root.muted
+                font.pixelSize: 8
+                font.letterSpacing: 0.8
+            }
+        }
+
         GridLayout {
             Layout.fillWidth: true
             columns: 2
-            columnSpacing: 10
-            rowSpacing: 10
+            columnSpacing: 8
+            rowSpacing: 8
 
             MetricTile {
                 Layout.fillWidth: true
                 label: "CPU"
-                value: cpuMemService.available ? cpuMemService.cpuPercent.toFixed(1) + "%" : "n/a"
-                detail: "Processor usage"
+                value: cpuMemService.available ? cpuMemService.cpuPercent.toFixed(1) + "%" : "—"
+                detail: "Processor utilization"
                 percent: cpuMemService.available ? cpuMemService.cpuPercent : 0
                 history: cpuMemService.cpuHistory
                 theme: root.theme
@@ -96,10 +135,10 @@ Rectangle {
             MetricTile {
                 Layout.fillWidth: true
                 label: "MEMORY"
-                value: cpuMemService.available ? cpuMemService.ramPercent.toFixed(1) + "%" : "n/a"
+                value: cpuMemService.available ? cpuMemService.ramPercent.toFixed(1) + "%" : "—"
                 detail: cpuMemService.available
                     ? root.bytes(cpuMemService.ramUsed) + " / " + root.bytes(cpuMemService.ramTotal)
-                    : "Unavailable"
+                    : "Telemetry unavailable"
                 percent: cpuMemService.available ? cpuMemService.ramPercent : 0
                 history: cpuMemService.ramHistory
                 theme: root.theme
@@ -107,19 +146,21 @@ Rectangle {
             MetricTile {
                 Layout.fillWidth: true
                 label: "GPU"
-                value: gpuService.available ? gpuService.utilization.toFixed(0) + "%" : "n/a"
-                detail: gpuService.available ? gpuService.name + " · " + root.bytes(gpuService.vramUsed) + " / " + root.bytes(gpuService.vramTotal) : "NVIDIA telemetry unavailable"
+                value: gpuService.available ? gpuService.utilization.toFixed(0) + "%" : "—"
+                detail: gpuService.available
+                    ? gpuService.name + " · " + root.bytes(gpuService.vramUsed) + " / " + root.bytes(gpuService.vramTotal)
+                    : "NVIDIA telemetry unavailable"
                 percent: gpuService.available ? gpuService.utilization : 0
                 theme: root.theme
                 visible: gpuService.available
             }
             MetricTile {
                 Layout.fillWidth: true
-                label: "ROOT DISK"
-                value: diskService.available ? diskService.percent.toFixed(1) + "%" : "n/a"
+                label: "ROOT STORAGE"
+                value: diskService.available ? diskService.percent.toFixed(1) + "%" : "—"
                 detail: diskService.available
-                    ? root.bytes(diskService.used) + " / " + root.bytes(diskService.total)
-                    : "Unavailable"
+                    ? root.bytes(diskService.used) + " used of " + root.bytes(diskService.total)
+                    : "Telemetry unavailable"
                 percent: diskService.available ? diskService.percent : 0
                 theme: root.theme
             }
@@ -131,54 +172,57 @@ Rectangle {
             color: root.panel
             border.width: 1
             border.color: root.borderColor
-            implicitHeight: networkColumn.implicitHeight + 20
+            implicitHeight: networkColumn.implicitHeight + 18
 
             ColumnLayout {
                 id: networkColumn
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 8
+                anchors.margins: 10
+                spacing: 7
 
                 RowLayout {
                     Layout.fillWidth: true
                     Text {
                         text: "NETWORK"
                         color: root.muted
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
+                        font.pixelSize: 9
+                        font.weight: Font.Bold
                         font.letterSpacing: 1
                     }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: networkService.available ? networkService.networkInterface : "offline"
+                        text: networkService.available ? networkService.networkInterface : "OFFLINE"
                         color: root.muted
-                        font.pixelSize: 10
+                        font.pixelSize: 9
+                        font.family: root.theme.fontFamily
                     }
                 }
+
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
-                    Text { text: "↓"; color: root.theme.success; font.pixelSize: 16; font.bold: true }
+                    spacing: 6
+                    Text { text: "↓"; color: root.theme.success; font.pixelSize: 15; font.bold: true }
                     Text {
-                        text: networkService.available ? networkService.downloadDisplay : "n/a"
+                        text: networkService.available ? networkService.downloadDisplay : "—"
                         color: root.foreground
-                        font.pixelSize: 13
-                        font.family: theme.fontFamily
+                        font.pixelSize: 12
+                        font.family: root.theme.fontFamily
                         font.bold: true
                     }
                     Item { Layout.fillWidth: true }
-                    Text { text: "↑"; color: root.accent; font.pixelSize: 16; font.bold: true }
+                    Text { text: "↑"; color: root.accent; font.pixelSize: 15; font.bold: true }
                     Text {
-                        text: networkService.available ? networkService.uploadDisplay : "n/a"
+                        text: networkService.available ? networkService.uploadDisplay : "—"
                         color: root.foreground
-                        font.pixelSize: 13
-                        font.family: theme.fontFamily
+                        font.pixelSize: 12
+                        font.family: root.theme.fontFamily
                         font.bold: true
                     }
                 }
+
                 Sparkline {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 28
+                    Layout.preferredHeight: 22
                     points: networkService.downloadHistory
                     lineColor: root.theme.success
                 }
@@ -187,30 +231,37 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: gpuService.available || cpuMemService.available
-            spacing: 8
+            spacing: 6
+
             Text {
                 text: "SWAP"
                 color: root.muted
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
+                font.pixelSize: 9
+                font.weight: Font.Bold
+                font.letterSpacing: 0.8
             }
             Item { Layout.fillWidth: true }
             Text {
                 text: cpuMemService.available
                     ? root.bytes(cpuMemService.swapUsed) + " / " + root.bytes(cpuMemService.swapTotal)
                       + "  ·  " + cpuMemService.swapPercent.toFixed(0) + "%"
-                    : "n/a"
+                    : "—"
                 color: root.foreground
-                font.pixelSize: 11
-                font.family: theme.fontFamily
+                font.pixelSize: 9
+                font.family: root.theme.fontFamily
+            }
+            Rectangle {
+                visible: gpuService.available
+                width: 1
+                height: 12
+                color: root.borderColor
             }
             Text {
                 visible: gpuService.available
-                text: "GPU " + gpuService.temperature.toFixed(0) + "°C"
+                text: gpuService.temperature.toFixed(0) + "°C"
                 color: root.foreground
-                font.pixelSize: 11
-                font.family: theme.fontFamily
+                font.pixelSize: 9
+                font.family: root.theme.fontFamily
             }
         }
 
@@ -222,9 +273,12 @@ Rectangle {
         }
 
         ProcessList {
-            Layout.fillWidth: true
+            Layout.fillWidth: false
             Layout.fillHeight: true
-            Layout.minimumHeight: 120
+            Layout.minimumHeight: 180
+            Layout.preferredWidth: 350
+            Layout.maximumWidth: 360
+            Layout.alignment: Qt.AlignLeft
             topProcessesService: root.topProcessesService
             theme: root.theme
         }

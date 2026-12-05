@@ -26,8 +26,8 @@ Item {
             property string corner: "top-right"
             property int offsetX: 30
             property int offsetY: 75
-            property int width: 420
-            property int height: 620
+            property int width: 480
+            property int height: 760
         }
 
         onAdapterUpdated: writeAdapter()
@@ -62,6 +62,6 @@ Item {
     readonly property string corner: data.corner
     readonly property int offsetX: data.offsetX
     readonly property int offsetY: data.offsetY
-    readonly property int widgetWidth: data.width
-    readonly property int widgetHeight: data.height
+    readonly property int widgetWidth: Math.max(480, data.width)
+    readonly property int widgetHeight: Math.max(760, data.height)
 }
