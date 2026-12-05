@@ -108,7 +108,7 @@ Rectangle {
                 Layout.fillWidth: true
                 label: "GPU"
                 value: gpuService.available ? gpuService.utilization.toFixed(0) + "%" : "n/a"
-                detail: gpuService.available ? gpuService.name : "NVIDIA telemetry unavailable"
+                detail: gpuService.available ? gpuService.name + " · " + root.bytes(gpuService.vramUsed) + " / " + root.bytes(gpuService.vramTotal) : "NVIDIA telemetry unavailable"
                 percent: gpuService.available ? gpuService.utilization : 0
                 theme: root.theme
                 visible: gpuService.available
