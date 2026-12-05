@@ -273,9 +273,12 @@ Rectangle {
         }
 
         ProcessList {
-            Layout.fillWidth: true
+            Layout.fillWidth: false
             Layout.fillHeight: true
-            Layout.minimumHeight: 130
+            Layout.minimumHeight: 180
+            Layout.preferredWidth: 350
+            Layout.maximumWidth: 360
+            Layout.alignment: Qt.AlignLeft
             topProcessesService: root.topProcessesService
             theme: root.theme
         }
