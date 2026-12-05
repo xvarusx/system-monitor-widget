@@ -46,7 +46,8 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        Text { text: "PID"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
+        Text { text: "PID"; Layout.preferredWidth: 42; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
+        Text { text: "USER"; Layout.preferredWidth: 68; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
         Text { text: "PROCESS"; Layout.fillWidth: true; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
         Text { text: "CPU"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
         Text { text: "MEM"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
@@ -61,11 +62,18 @@ ColumnLayout {
             spacing: 6
             Text {
                 text: String(modelData.pid)
-                Layout.preferredWidth: 48
+                Layout.preferredWidth: 42
                 horizontalAlignment: Text.AlignRight
                 color: theme.muted
                 font.pixelSize: 9
                 font.family: theme.fontFamily
+            }
+            Text {
+                text: modelData.user
+                Layout.preferredWidth: 68
+                color: theme.muted
+                font.pixelSize: 9
+                elide: Text.ElideRight
             }
             Text {
                 text: modelData.name
