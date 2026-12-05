@@ -19,18 +19,27 @@ Scope {
 
     property bool themeReady: theme.ready
 
-    // A regular toplevel is intentional: layer-shell PanelWindow surfaces are
-    // compositor-positioned and cannot participate in Hyprland's normal
-    // Super + mouse window-move gesture.
-    FloatingWindow {
+    // A desktop widget belongs on the bottom layer: above the wallpaper,
+    // but behind normal application windows and the desktop panel/dock.
+    PanelWindow {
         id: window
 
-        title: "System Monitor"
         screen: settings.selectedScreen
+        anchors {
+            top: true
+            right: true
+        }
+        margins {
+            top: settings.offsetY
+            right: settings.offsetX
+        }
+
         width: settings.widgetWidth
         height: settings.widgetHeight
-        minimumSize: Qt.size(340, 440)
         color: "transparent"
+        aboveWindows: false
+        focusable: false
+        exclusiveZone: 0
         visible: settings.selectedScreen !== null && themeReady
 
         Card {
@@ -42,8 +51,6 @@ Scope {
             gpuService: gpuService
             topProcessesService: topProcessesService
         }
-
-        Keys.onEscapePressed: window.visible = false
     }
 
     IpcHandler {
