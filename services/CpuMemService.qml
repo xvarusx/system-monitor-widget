@@ -1,34 +1,32 @@
 import QtQuick 2.15
 import Quickshell.Io
 
-// CpuMemService: CPU and RAM/swap metrics from /proc/stat and /proc/meminfo.
-// File-based, no process spawn (Constitution Principle V).
-// Every 2 s cadence. Exposes CpuMemMetric per data-model.md.
+// CPU, RAM and swap metrics from Linux procfs.
 Item {
     id: root
     visible: false
     width: 0
     height: 0
 
-    // ---------------------------------------------------------- CpuMemMetric properties
     property real cpuPercent: 0
     property var cpuHistory: []
-    property int ramUsed: 0
-    property int ramTotal: 0
+    // Byte counters must be real/double: QML int is signed 32-bit and wraps
+    // on ordinary machines with more than 2 GiB of memory.
+    property real ramUsed: 0
+    property real ramTotal: 0
     property real ramPercent: 0
     property var ramHistory: []
-    property int swapUsed: 0
-    property int swapTotal: 0
+    property real swapUsed: 0
+    property real swapTotal: 0
     property real swapPercent: 0
     property bool available: false
     property string error: ""
 
-    // Previous sample for CPU delta calculation
-    property int _prevTotal: 0
-    property int _prevTotalIdle: 0
+    // /proc/stat counters also exceed signed 32-bit after sufficient uptime.
+    property real _prevTotal: 0
+    property real _prevTotalIdle: 0
     property bool _prevInitialized: false
 
-    // Loading state to prevent overlapping reads (Principle V)
     property bool _statLoading: false
     property bool _meminfoLoading: false
     property bool _statReady: false
@@ -36,7 +34,6 @@ Item {
     property string _statText: ""
     property string _meminfoText: ""
 
-    // ---------------------------------------------------------- FileView sources
     property FileView statFile: FileView {
         path: "/proc/stat"
         watchChanges: false
@@ -50,7 +47,7 @@ Item {
         onLoadFailed: {
             root._statLoading = false
             root.available = false
-            root.error = "Failed to load /proc/stat"
+            root.error = "Failed to read /proc/stat"
         }
     }
 
@@ -67,11 +64,10 @@ Item {
         onLoadFailed: {
             root._meminfoLoading = false
             root.available = false
-            root.error = "Failed to load /proc/meminfo"
+            root.error = "Failed to read /proc/meminfo"
         }
     }
 
-    // ---------------------------------------------------------- Timer: 2 s cadence
     property Timer refreshTimer: Timer {
         interval: 2000
         repeat: true
@@ -79,18 +75,16 @@ Item {
         onTriggered: root.refresh()
     }
 
-    // ---------------------------------------------------------- Public refresh
     function refresh() {
         if (root._statLoading || root._meminfoLoading) return
         root._statReady = false
         root._meminfoReady = false
         root._statLoading = true
         root._meminfoLoading = true
-        root.statFile.path = "/proc/stat"
-        root.meminfoFile.path = "/proc/meminfo"
+        root.statFile.reload()
+        root.meminfoFile.reload()
     }
 
-    // ---------------------------------------------------------- Compute when both ready
     function tryCompute() {
         if (!root._statReady || !root._meminfoReady) return
         root.computeMetrics()
@@ -99,64 +93,58 @@ Item {
     }
 
     function computeMetrics() {
-        root.error = ""
-        root.available = true
-
-        // ---- CPU from /proc/stat ----
         var statLines = String(root._statText).split("\n")
-        var cpuParts = statLines[0].split(/\s+/)
-        var user = Number(cpuParts[1]) || 0
-        var nice = Number(cpuParts[2]) || 0
-        var system = Number(cpuParts[3]) || 0
-        var idle = Number(cpuParts[4]) || 0
-        var iowait = Number(cpuParts[5]) || 0
-        var irq = Number(cpuParts[6]) || 0
-        var softirq = Number(cpuParts[7]) || 0
-        var steal = Number(cpuParts[8]) || 0
+        if (statLines.length === 0 || !/^cpu\s/.test(statLines[0])) {
+            root.available = false
+            root.error = "Invalid /proc/stat data"
+            return
+        }
 
-        var total = user + nice + system + idle + iowait + irq + softirq + steal
-        var totalIdle = idle + iowait
+        var cpuParts = statLines[0].trim().split(/\s+/)
+        var values = cpuParts.slice(1, 9).map(function(v) { return Number(v) || 0 })
+        var total = values.reduce(function(sum, value) { return sum + value }, 0)
+        var totalIdle = values[3] + values[4]
 
         if (root._prevInitialized) {
             var totalDelta = total - root._prevTotal
             var idleDelta = totalIdle - root._prevTotalIdle
-            var pct = totalDelta > 0 ? (1 - idleDelta / totalDelta) * 100 : 0
-            root.cpuPercent = Math.max(0, Math.min(100, pct))
+            root.cpuPercent = totalDelta > 0
+                ? Math.max(0, Math.min(100, (1 - idleDelta / totalDelta) * 100))
+                : 0
         } else {
             root.cpuPercent = 0
         }
-        root.cpuHistory.push(root.cpuPercent)
-        if (root.cpuHistory.length > 60) root.cpuHistory.shift()
+        root.cpuHistory = root.cpuHistory.concat([root.cpuPercent]).slice(-60)
         root._prevTotal = total
         root._prevTotalIdle = totalIdle
         root._prevInitialized = true
 
-        // ---- RAM from /proc/meminfo ----
         var memLines = String(root._meminfoText).split("\n")
-        var memTotal = 0
-        var memAvailable = 0
-        var swapTotal = 0
-        var swapFree = 0
+        var mem = {}
         for (var i = 0; i < memLines.length; i++) {
-            var m = memLines[i].match(/^(MemTotal|MemAvailable|SwapTotal|SwapFree):\s+(\d+)\s*kB/)
-            if (m) {
-                var kb = Number(m[2])
-                if (m[1] === "MemTotal") memTotal = kb * 1024
-                if (m[1] === "MemAvailable") memAvailable = kb * 1024
-                if (m[1] === "SwapTotal") swapTotal = kb * 1024
-                if (m[1] === "SwapFree") swapFree = kb * 1024
-            }
+            var match = memLines[i].match(/^(MemTotal|MemAvailable|SwapTotal|SwapFree):\s+(\d+)\s+kB/)
+            if (match) mem[match[1]] = Number(match[2]) * 1024
         }
 
-        root.ramTotal = memTotal
-        root.ramUsed = Math.max(0, memTotal - memAvailable)
-        root.ramPercent = memTotal > 0 ? (root.ramUsed / memTotal) * 100 : 0
-        root.ramHistory.push(root.ramPercent)
-        if (root.ramHistory.length > 60) root.ramHistory.shift()
+        if (!(mem.MemTotal > 0) || mem.MemAvailable === undefined) {
+            root.available = false
+            root.error = "Incomplete /proc/meminfo data"
+            return
+        }
 
-        root.swapTotal = swapTotal
-        root.swapUsed = Math.max(0, swapTotal - swapFree)
-        root.swapPercent = swapTotal > 0 ? (root.swapUsed / swapTotal) * 100 : 0
+        root.ramTotal = mem.MemTotal
+        root.ramUsed = Math.max(0, mem.MemTotal - mem.MemAvailable)
+        root.ramPercent = Math.max(0, Math.min(100, root.ramUsed / root.ramTotal * 100))
+        root.ramHistory = root.ramHistory.concat([root.ramPercent]).slice(-60)
+
+        root.swapTotal = mem.SwapTotal || 0
+        root.swapUsed = Math.max(0, root.swapTotal - (mem.SwapFree || 0))
+        root.swapPercent = root.swapTotal > 0
+            ? Math.max(0, Math.min(100, root.swapUsed / root.swapTotal * 100))
+            : 0
+
+        root.error = ""
+        root.available = true
     }
 
     Component.onCompleted: root.refresh()
