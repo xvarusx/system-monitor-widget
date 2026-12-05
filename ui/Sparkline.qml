@@ -1,50 +1,35 @@
-import QtQuick 2.15
+import QtQuick
 
-// Sparkline: short history graph (60 points) for a metric.
-// Receives lineColor as property (default: theme accent).
-Rectangle {
+Canvas {
     id: root
-
-    // Array of real values (e.g. cpuHistory, ramHistory)
     property var points: []
     property color lineColor: "#7aa2f7"
-    property int pointCount: 60
 
-    width: 200
-    height: 40
+    onPointsChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onLineColorChanged: requestPaint()
 
-    Canvas {
-        id: canvas
-        anchors.fill: parent
-        onPaint: {
-            var ctx = canvas.getContext("2d")
-            var w = canvas.width
-            var h = canvas.height
-            var n = root.points.length
-            if (n < 2) return
+    onPaint: {
+        var ctx = getContext("2d")
+        ctx.clearRect(0, 0, width, height)
+        var values = root.points || []
+        if (values.length < 2 || width <= 0 || height <= 0) return
 
-            // Find min/max for scaling
-            var min = root.points[0]
-            var max = root.points[0]
-            for (var i = 1; i < n; i++) {
-                if (root.points[i] < min) min = root.points[i]
-                if (root.points[i] > max) max = root.points[i]
-            }
-            var range = max - min
-            if (range === 0) range = 1
+        var max = 0
+        for (var i = 0; i < values.length; i++)
+            max = Math.max(max, Number(values[i]) || 0)
+        if (max <= 0) max = 1
 
-            ctx.clearRect(0, 0, w, h)
-            ctx.strokeStyle = root.lineColor
-            ctx.lineWidth = 1.5
-            ctx.beginPath()
-
-            for (var i = 0; i < n; i++) {
-                var x = (i / Math.max(n - 1, 1)) * w
-                var y = h - ((root.points[i] - min) / range) * h
-                if (i === 0) ctx.moveTo(x, y)
-                else ctx.lineTo(x, y)
-            }
-            ctx.stroke()
+        ctx.beginPath()
+        ctx.lineWidth = 1.6
+        ctx.strokeStyle = root.lineColor
+        for (var j = 0; j < values.length; j++) {
+            var x = j / (values.length - 1) * width
+            var y = height - 2 - ((Number(values[j]) || 0) / max) * (height - 4)
+            if (j === 0) ctx.moveTo(x, y)
+            else ctx.lineTo(x, y)
         }
+        ctx.stroke()
     }
 }
