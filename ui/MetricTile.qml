@@ -11,28 +11,28 @@ Rectangle {
     property real percent: 0
     property var history: []
 
-    color: Qt.darker(theme.background, 1.12)
-    radius: 10
+    color: theme.surface
+    radius: 9
     border.width: 1
     border.color: theme.border
-    implicitHeight: 116
+    implicitHeight: 104
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 11
-        spacing: 6
+        anchors.margins: 9
+        spacing: 5
 
         Text {
             text: root.label
             color: theme.muted
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
-            font.letterSpacing: 1
+            font.pixelSize: 8
+            font.weight: Font.Bold
+            font.letterSpacing: 0.9
         }
         Text {
             text: root.value
             color: theme.foreground
-            font.pixelSize: 22
+            font.pixelSize: 20
             font.weight: Font.DemiBold
             font.family: theme.fontFamily
         }
@@ -40,18 +40,18 @@ Rectangle {
             Layout.fillWidth: true
             text: root.detail
             color: theme.muted
-            font.pixelSize: 9
+            font.pixelSize: 8
             elide: Text.ElideRight
         }
         UsageBar {
             Layout.fillWidth: true
-            Layout.preferredHeight: 5
+            Layout.preferredHeight: 4
             value: root.percent
             theme: root.theme
         }
         Sparkline {
             Layout.fillWidth: true
-            Layout.preferredHeight: 16
+            Layout.preferredHeight: 13
             visible: root.history && root.history.length > 1
             points: root.history
             lineColor: theme.accent
