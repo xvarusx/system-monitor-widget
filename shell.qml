@@ -27,7 +27,6 @@ Scope {
 
         title: "System Monitor"
         screen: settings.selectedScreen
-        flags: Qt.Window | Qt.FramelessWindowHint
         width: settings.widgetWidth
         height: settings.widgetHeight
         minimumSize: Qt.size(340, 440)
