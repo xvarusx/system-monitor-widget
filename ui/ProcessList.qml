@@ -5,29 +5,35 @@ ColumnLayout {
     id: root
     property var theme
     property var topProcessesService
-    spacing: 7
+    spacing: 6
 
     RowLayout {
         Layout.fillWidth: true
         Text {
             text: "TOP PROCESSES"
             color: theme.muted
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
+            font.pixelSize: 9
+            font.weight: Font.Bold
             font.letterSpacing: 1
         }
         Item { Layout.fillWidth: true }
+        Text {
+            text: "5 BUSIEST"
+            color: theme.muted
+            font.pixelSize: 8
+            font.letterSpacing: 0.7
+        }
         Rectangle {
-            radius: 6
+            radius: 5
             color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.14)
-            implicitWidth: sortLabel.implicitWidth + 16
-            implicitHeight: 24
+            implicitWidth: sortLabel.implicitWidth + 12
+            implicitHeight: 20
             Text {
                 id: sortLabel
                 anchors.centerIn: parent
-                text: "SORT: " + (topProcessesService ? topProcessesService.sortBy.toUpperCase() : "CPU")
+                text: (topProcessesService ? topProcessesService.sortBy : "cpu").toUpperCase()
                 color: theme.accent
-                font.pixelSize: 9
+                font.pixelSize: 8
                 font.weight: Font.Bold
             }
             MouseArea {
@@ -40,9 +46,10 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Text { text: "PROCESS"; Layout.fillWidth: true; color: theme.muted; font.pixelSize: 9 }
-        Text { text: "CPU"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 9 }
-        Text { text: "MEM"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 9 }
+        spacing: 6
+        Text { text: "PROCESS"; Layout.fillWidth: true; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
+        Text { text: "CPU"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
+        Text { text: "MEM"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
     }
 
     Repeater {
@@ -64,7 +71,7 @@ ColumnLayout {
                 Layout.preferredWidth: 48
                 horizontalAlignment: Text.AlignRight
                 color: theme.foreground
-                font.pixelSize: 10
+                font.pixelSize: 9
                 font.family: theme.fontFamily
             }
             Text {
@@ -72,7 +79,7 @@ ColumnLayout {
                 Layout.preferredWidth: 48
                 horizontalAlignment: Text.AlignRight
                 color: theme.foreground
-                font.pixelSize: 10
+                font.pixelSize: 9
                 font.family: theme.fontFamily
             }
         }
@@ -82,6 +89,6 @@ ColumnLayout {
         visible: !topProcessesService || !topProcessesService.available
         text: "Process information unavailable"
         color: theme.muted
-        font.pixelSize: 10
+        font.pixelSize: 9
     }
 }
