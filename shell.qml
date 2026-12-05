@@ -42,7 +42,6 @@ Scope {
             diskService: diskService
             gpuService: gpuService
             topProcessesService: topProcessesService
-            onRequestMove: window.startSystemMove()
         }
 
         Keys.onEscapePressed: window.visible = false
