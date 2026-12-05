@@ -27,8 +27,8 @@ Item {
     property Process psProc: Process {
         id: psProc
         command: root.sortBy === "cpu"
-            ? ["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%cpu"]
-            : ["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%mem"]
+            ? ["ps", "-eo", "user:16,pid,comm,%cpu,%mem", "--sort=-%cpu"]
+            : ["ps", "-eo", "user:16,pid,comm,%cpu,%mem", "--sort=-%mem"]
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: root.processPsOutput(text)
@@ -54,8 +54,8 @@ Item {
     function toggleSort() {
         root.sortBy = root.sortBy === "cpu" ? "mem" : "cpu"
         root.psProc.command = root.sortBy === "cpu"
-            ? ["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%cpu"]
-            : ["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%mem"]
+            ? ["ps", "-eo", "user:16,pid,comm,%cpu,%mem", "--sort=-%cpu"]
+            : ["ps", "-eo", "user:16,pid,comm,%cpu,%mem", "--sort=-%mem"]
         root.refresh()
     }
 
@@ -67,22 +67,24 @@ Item {
 
         var lines = String(text).split("\n")
         var entries = []
-        // Skip header line (PID COMMAND %CPU %MEM)
+        // Skip header line (USER PID COMMAND %CPU %MEM)
         for (var i = 1; i < lines.length && entries.length < 5; i++) {
             var line = lines[i].trim()
             if (line.length === 0) continue
             var parts = line.split(/\s+/)
-            // parts[0]=PID, [1]=COMMAND, [2]=%CPU, [3]=%MEM
-            if (parts.length < 4) continue
-            var pid = Number(parts[0]) || 0
-            var name = parts[1]
-            var cpuPercent = Number(parts[2]) || 0
-            var memPercent = Number(parts[3]) || 0
+            // parts[0]=USER, [1]=PID, [2]=COMMAND, [3]=%CPU, [4]=%MEM
+            if (parts.length < 5) continue
+            var user = parts[0]
+            var pid = Number(parts[1]) || 0
+            var name = parts[2]
+            var cpuPercent = Number(parts[3]) || 0
+            var memPercent = Number(parts[4]) || 0
 
             // Exclude monitor's own process and data-collection commands
             if (root._isExcluded(name)) continue
 
             entries.push({
+                user: user,
                 pid: pid,
                 name: name,
                 cpuPercent: cpuPercent,
