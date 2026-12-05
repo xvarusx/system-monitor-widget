@@ -26,8 +26,8 @@ Item {
             property string corner: "top-right"
             property int offsetX: 30
             property int offsetY: 75
-            property int width: 360
-            property int height: 450
+            property int width: 420
+            property int height: 620
         }
 
         onAdapterUpdated: writeAdapter()
