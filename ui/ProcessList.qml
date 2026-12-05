@@ -16,7 +16,6 @@ ColumnLayout {
             font.weight: Font.Bold
             font.letterSpacing: 1
         }
-        Item { Layout.fillWidth: true }
         Text {
             text: "5 BUSIEST"
             color: theme.muted
@@ -47,6 +46,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
+        Text { text: "PID"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
         Text { text: "PROCESS"; Layout.fillWidth: true; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
         Text { text: "CPU"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
         Text { text: "MEM"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; color: theme.muted; font.pixelSize: 8; font.weight: Font.Bold }
@@ -59,6 +59,14 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             spacing: 6
+            Text {
+                text: String(modelData.pid)
+                Layout.preferredWidth: 48
+                horizontalAlignment: Text.AlignRight
+                color: theme.muted
+                font.pixelSize: 9
+                font.family: theme.fontFamily
+            }
             Text {
                 text: modelData.name
                 Layout.fillWidth: true
