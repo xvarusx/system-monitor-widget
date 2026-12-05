@@ -1,73 +1,47 @@
-# hwcard.system-monitor — System Monitor Card for Omarchy 4
+# System Monitor Widget
 
-A live hardware-usage card for the Omarchy 4 desktop (Arch Linux, Hyprland,
-Quickshell shell). Shows CPU, RAM, swap, network, GPU (GTX 1650), root disk,
-and top-5 processes at a glance. Colors and corner radius follow the active
-Omarchy theme automatically.
+A Quickshell system monitor for Omarchy / Hyprland. Displays CPU, memory, swap, network throughput, NVIDIA GPU telemetry, root filesystem usage, and top processes.
+
+## Features
+
+- Compact two-column metric cards with usage bars and history sparklines.
+- Live CPU and memory readings from Linux procfs.
+- Network download/upload rates from the active IPv4 default-route interface.
+- NVIDIA GPU utilization, VRAM and temperature through nvidia-smi.
+- Root filesystem usage through df.
+- Top processes with CPU/memory sorting.
+- Omarchy theme colors and Hyprland corner rounding.
+- Standard floating toplevel window, movable with the configured Super + right mouse drag gesture.
 
 ## Install
 
-```sh
-# The plugin files are installed at:
-#   ~/.config/omarchy/plugins/hwcard.system-monitor/
+Launch the shell with Quickshell:
 
-# Validate the plugin manifest:
-omarchy plugin validate ~/.config/omarchy/plugins/hwcard.system-monitor
+    qs -p /path/to/system-monitor-widget/shell.qml
 
-# Enable the bar widget:
-omarchy plugin enable hwcard.system-monitor
-```
+The local settings.json file is git-ignored. Defaults are 420 × 620; edit the settings adapter defaults or local settings to change dimensions and target screen.
 
 ## Usage
 
-- **Open/Close**: Click the "SM" bar widget to open the card. Press `Escape` or click outside the card to close it.
-- **Keybindings**: The plugin does **not** edit your keybinding files. To bind a key, add the IPC command to your Hyprland config:
-  ```
-  bind = $mainMod, S, exec, omarchy-shell shell summon hwcard.system-monitor toggle
-  ```
-- **Theme**: Colors and corner radius follow the active Omarchy theme. Theme
-  switches and rounding changes are reflected within 2 seconds without restart.
+- Toggle the widget through the hw-card IPC target: show(), hide(), and toggle().
+- Move it with Hyprland's Super + right mouse button drag gesture.
+- Press Escape to close it.
 
-## Displayed Metrics
+## Metrics and sources
 
-| Section | Metric | Source |
-|---------|--------|--------|
-| CPU | Utilization % | `/proc/stat` |
-| RAM | Used / Total / % | `/proc/meminfo` |
-| Swap | Used / Total / % | `/proc/meminfo` |
-| Net | Download rate (auto-scaled B/s, KB/s, MB/s) | `/proc/net/dev` |
-| GPU | Utilization %, VRAM used/total, Temp (°C) | `nvidia-smi` |
-| Disk / | Used / Total / % | `df -B1 /` |
-| Processes | Top 5 by CPU/MEM | `ps` |
+| Metric | Source | Notes |
+|---|---|---|
+| CPU | /proc/stat | Delta of cumulative CPU counters |
+| RAM / swap | /proc/meminfo | RAM uses MemAvailable; values use QML real numbers to avoid 32-bit overflow |
+| Network | /proc/net/route, /proc/net/dev | Lowest-metric active IPv4 default route; rates auto-scale |
+| GPU | nvidia-smi | NVIDIA-only; invalid readings are not shown as valid values |
+| Root disk | df -B1 --output=size,used,avail,pcent / | Byte-precision values |
+| Processes | ps | Top five after excluding Quickshell and collection commands |
 
-## Units
+## Validation on Omarchy
 
-- Temperature: Celsius
-- Network rates: auto-scaled B/s → KB/s → MB/s
-- Storage: bytes → GB
+Run qs --version and launch the widget from its repository path. Compare readings with top, free -b, df -B1 /, cat /proc/net/dev, and nvidia-smi.
 
-## Graceful Degradation
+Verify that CPU changes under load, RAM agrees with free -b, network rates respond to a known transfer, disk agrees with df, GPU agrees with nvidia-smi, and unavailable GPU telemetry is handled gracefully. Confirm Super + right mouse drag moves the floating window and Escape hides it.
 
-- If `nvidia-smi` is missing, the GPU section is hidden.
-- If any data source is unavailable, that metric shows "n/a".
-- The widget never crashes and never logs repeating errors.
-
-## Theme Fidelity
-
-- All colors and corner radius come from the Omarchy host
-  (`Commons.Color` / `Commons.Style` singletons).
-- The only hardcoded values are a clearly marked FALLBACK palette, used when
-  theme data is unreadable (logs a one-time warning).
-
-## Host Respect
-
-- All plugin files live under `~/.config/omarchy/plugins/hwcard.system-monitor/`
-- No Omarchy-owned files are edited (no changes to `~/.local/share/omarchy`,
-  system packages, or existing user configs).
-
-## Performance
-
-- Idle CPU: < 1.5% of one core while open; near zero while closed.
-- File-based sources (/proc, /sys) where possible; no process spawned more
-  often than every 2 seconds.
-- GPU uses one long-lived `nvidia-smi -lms 2000` stream (never respawned).
+Host-specific metrics must be validated on the target machine; unsupported or unavailable values must be reported as unavailable rather than fabricated.
