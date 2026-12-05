@@ -21,7 +21,7 @@ Item {
     property bool _psLoading: false
 
     // Excluded process names (monitor's own process and data collectors)
-    property var _excludedNames: ["hw-card", "ps", "df", "nvidia-smi"]
+    property var _excludedNames: ["hw-card", "quickshell", "qs", "ps", "df", "nvidia-smi"]
 
     // ---------------------------------------------------------- Process: ps
     property Process psProc: Process {
