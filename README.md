@@ -19,7 +19,7 @@ Launch the shell with Quickshell:
 
     qs -p /path/to/system-monitor-widget/shell.qml
 
-The local settings.json file is git-ignored. Defaults are 420 × 620. Edit settings.json to adjust the widget size and top/right offsets:
+The local settings.json file is git-ignored. Defaults are 480 × 760. Edit settings.json to adjust the widget size and top/right offsets:
 
     {
       "screenName": "",
